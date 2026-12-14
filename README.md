@@ -41,16 +41,13 @@ Full write-up: [`Directories to Data - Final Report`](Document/Directories_to_Da
 
 ## Quick start
 
-If you only want the data, you do not need to run anything:
+The repository includes the six notebooks, dashboard screenshots, and the final report. The generated dashboard, workbook, and extracted CSVs are not currently included.
 
-- **`code/dashboard_output/Directory_Dashboard.html`** — download and open in any browser.
-- **`code/dashboard_output/Directory_Dashboard.xlsx`** — open in Excel.
-
-To rebuild the deliverables from the extracted data, run Step 6 alone. It takes under a minute and needs no API key. To re-extract from source images, see [Setup](#setup) and [Running the pipeline](#running-the-pipeline).
+To rebuild the dashboard, first obtain or generate the Step 5 CSVs as described in [Running the pipeline](#running-the-pipeline). Step 6 itself does not require an API key.
 
 ## Pipeline
 
-Six notebooks in `code/`, run in order, each reading the previous step's output. Steps 1 through 4 build and validate a parsing recipe against one hand-verified page. Step 5 applies it at full scale. Step 6 converts the result into the end-user products.
+Six notebooks in `Code/`, run in order, each reading the previous step's output. Steps 1 through 4 build and validate a parsing recipe against one hand-verified page. Step 5 applies it at full scale. Step 6 converts the result into the end-user products.
 
 | # | Notebook | Purpose | Output |
 |---|----------|---------|--------|
@@ -68,8 +65,8 @@ Each notebook is self-documenting, with markdown cells explaining what each sect
 Python 3.10 or later is required.
 
 ```bash
-git clone https://github.com/leolaleo/Directories-to-Data---Fondren-library-.git
-cd Directories-to-Data---Fondren-library-
+git clone https://github.com/leolaleo/Directories_to_Data_1900.git
+cd Directories_to_Data_1900
 
 python -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
@@ -84,10 +81,10 @@ Steps 3 through 5 call the Google Gemini API, using the `gemini-2.5-flash` model
 1. A file named `api_key.txt` in the working directory, containing only the key.
 2. The `GEMINI_API_KEY` environment variable.
 
-The notebooks resolve all paths relative to the working directory, so **run Jupyter from inside `code/`** and place `api_key.txt` there:
+The notebooks resolve all paths relative to the working directory, so **run Jupyter from inside `Code/`** and place `api_key.txt` there:
 
 ```bash
-cd code
+cd Code
 echo "your_key_here" > api_key.txt
 jupyter notebook
 ```
@@ -98,17 +95,19 @@ Allow roughly 2 GB of disk space if you regenerate entry crops and page overlays
 
 ## Running the pipeline
 
-**Steps 1 and 2 are manual annotation tools.** They open browser-based editors for correcting boxes and typing ground truth by hand. Their outputs (`corrected_boxes.json`, `ground_truth.json`) are already committed, so these steps do not need to be re-run unless you are extending the project to a new page or a new directory edition.
+The notebooks use paths relative to the Jupyter working directory. Start Jupyter from `Code/`, and update the source paths in the notebook configuration cells to match your own files. Some currently point to the original author's Windows folders.
 
-**Steps 3 through 6 are runnable as-is.** Run them in order. Steps 3, 4, and 5 expect `output_ground_truth/ground_truth.json` to be present, and will stop immediately if it is not.
+**Steps 1 and 2 are manual annotation tools.** Step 1 needs the source page image and a valid `BASE` path. Step 2 uses the resulting `output_box_fixing/corrected_boxes.json` and page image to create `output_ground_truth/ground_truth.json`. These inputs and outputs are not included in the repository.
 
-**Step 5 is a long job.** The full 80-page run makes thousands of API calls and took roughly 8.7 hours unattended. It is checkpointed per page: if it stops, re-running resumes from the last completed page rather than starting over, and nothing already processed is re-sent or re-billed. A legitimately empty page (an advertisement or divider) is recorded as a completed page with zero rows, not as a failure.
+**Steps 3 and 4 need the annotations.** Step 3 needs the corrected boxes, ground truth, source page image, and a Gemini API key. Update its `DATA_DIR` to the folder containing the image. Step 4 also reads Step 3's output.
 
-**To regenerate only the deliverables**, run Step 6 alone. It reads `step5_new_pages_output/csv/`, is self-contained, and needs no API key.
+**Step 5 processes the full set of pages.** It needs the ground truth, a Gemini API key, and access to the source PDF. Update `PDF_PATH` to the PDF on your machine. The original 80-page run took roughly 8.7 hours, made thousands of API calls, and saved results per page for resumption.
+
+**Step 6 builds the deliverables.** It reads the Step 5 CSVs in `Code/step5_new_pages_output/csv/`, including `all_pages_combined.csv` or individual page CSVs. Those CSVs are not included, so provide them or run Step 5 first. Step 6 does not require an API key.
 
 ## Deliverables
 
-Both are written to `code/dashboard_output/` by Step 6.
+Step 6 writes both files to `Code/dashboard_output/` when the required Step 5 CSVs are available. The generated files are not currently included in this repository.
 
 ### `Directory_Dashboard.html`
 
@@ -165,36 +164,31 @@ The address notation matters and is easy to conflate. This directory distinguish
 
 ## Repository structure
 
-```
+```text
 .
-├── code/
+├── Code/
 │   ├── step1_fix_boxes.ipynb
 │   ├── step2_type_ground_truth.ipynb
 │   ├── step3_accuracy_comparison.ipynb
 │   ├── step4_correction_loop.ipynb
 │   ├── step5_process_new_pages.ipynb
-│   ├── step6_build_dashboard.ipynb
-│   ├── output_box_fixing/          # corrected_boxes.json, overlay image
-│   ├── output_ground_truth/        # ground_truth.json, verified entry crops
-│   ├── output_step3_accuracy/      # per-field accuracy, mismatches
-│   ├── output_step4_correction/    # few-shot before/after results
-│   ├── step5_new_pages_output/     # full-run CSVs, Excel, page stats
-│   └── dashboard_output/           # Directory_Dashboard.html and .xlsx
-├── document/
-│   ├── Directories_to_Data_Final_Report.pdf
-│   ├── dashboard_browse.png
-│   └── dashboard_overview.png
-├── requirements.txt
+│   └── step6_build_dashboard.ipynb
+├── Document/
+│   ├── Directories_to_Data - Final_Report.pdf
+│   ├── Dashboard - Browse.png
+│   └── Dashboard - Overview.png
 ├── .gitignore
-├── LICENSE
+├── requirements.txt
 └── README.md
 ```
+
+The notebooks create additional output folders when they run; those folders and their contents are not included in the repository.
 
 ## Data and source material
 
 The source material is the 1900–1901 Houston city directory, held by Fondren Library, Rice University.
 
-The source scans are not redistributed in this repository. Access to the original page images can be requested from Fondren Library. The derived outputs produced by this pipeline, meaning the structured entry CSVs, the dashboard, and the Excel workbook, are included here.
+The source scans are not redistributed in this repository. Access to the original page images can be requested from Fondren Library. The structured entry CSVs, generated dashboard, and Excel workbook are also not currently included.
 
 **A note on historical content.** This directory records people using the conventions of its time, including racial or ethnic identifiers printed beside names. These are preserved exactly as printed rather than removed or modernized, because the printed record is the object of study and altering it would misrepresent the source. Nothing is inferred, standardized, or assigned. These are the 1900 publisher's terms, not descriptions of how any person identified themselves.
 
@@ -211,9 +205,9 @@ The source scans are not redistributed in this repository. Access to the origina
 
 **`ModuleNotFoundError` on the first cell.** The virtual environment is not active, or `pip install -r requirements.txt` has not been run. Check that Jupyter is using the same environment you installed into.
 
-**`AssertionError: API key required`.** No `api_key.txt` was found in the working directory and `GEMINI_API_KEY` is not set. The notebooks resolve paths relative to the working directory, so confirm you launched Jupyter from inside `code/`.
+**`AssertionError: API key required`.** No `api_key.txt` was found in the working directory and `GEMINI_API_KEY` is not set. The notebooks resolve paths relative to the working directory, so confirm you launched Jupyter from inside `Code/`.
 
-**`AssertionError: Ground truth not found`.** Steps 3 to 5 expect `output_ground_truth/ground_truth.json` relative to the working directory. Confirm it was cloned and that you are running from inside `code/`.
+**`AssertionError: Ground truth not found`.** Steps 3 to 5 expect `output_ground_truth/ground_truth.json` relative to the working directory. Create or obtain that file and confirm you are running from inside `Code/`.
 
 **Step 5 stopped partway.** Re-run the notebook. It resumes from the last completed page. Nothing already processed is re-sent or re-billed.
 
@@ -223,7 +217,7 @@ The source scans are not redistributed in this repository. Access to the origina
 
 ## Citing this work
 
-> Kathirvel, Abhirami. *Directories to Data: Houston City Directory Digitization Pipeline.* Fondren Fellows Program, Fondren Library, Rice University, 2026. https://github.com/leolaleo/Directories-to-Data---Fondren-library-
+> Kathirvel, Abhirami. *Directories to Data: Houston City Directory Digitization Pipeline.* Fondren Fellows Program, Fondren Library, Rice University, 2026. https://github.com/leolaleo/Directories_to_Data_1900
 
 ## Acknowledgments
 
@@ -233,4 +227,4 @@ Questions about the code or data: Abhirami Kathirvel, ak283@rice.edu
 
 ## License
 
-Code in this repository is released under the MIT License (see [`LICENSE`](LICENSE)). Derived data outputs are released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Rights to the original source scans are held by Fondren Library, Rice University.
+Code in this repository is described as released under the MIT License. A separate `LICENSE` file is not currently included. Derived data outputs are released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Rights to the original source scans are held by Fondren Library, Rice University.
